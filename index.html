@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <!-- 1. PWA 全螢幕與手機 Meta 設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="照護聯絡簿" />
+  <!-- 內嵌 SVG Data URI 圖示（未放實體圖檔前即顯示精美 App 圖示） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Cpath d='M34 32h46c8 0 14 6 14 14v50H42c-4.4 0-8 3.6-8 8V32z' fill='%23ffffff' opacity='0.95'/%3E%3Cpath d='M34 96c0-4.4 3.6-8 8-8h52v8H42c-4.4 0-8 0-8 0z' fill='%23bfdbfe'/%3E%3Cpath d='M56 54h16v6H56zm0 14h24v6H56z' fill='%230f766e'/%3E%3Ccircle cx='46' cy='57' r='4' fill='%231d4ed8'/%3E%3Ccircle cx='46' cy='71' r='4' fill='%231d4ed8'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231d4ed8'/%3E%3Cpath d='M34 32h46c8 0 14 6 14 14v50H42c-4.4 0-8 3.6-8 8V32z' fill='%23ffffff' opacity='0.95'/%3E%3Cpath d='M56 54h16v6H56zm0 14h24v6H56z' fill='%230f766e'/%3E%3Ccircle cx='46' cy='57' r='4' fill='%231d4ed8'/%3E%3Ccircle cx='46' cy='71' r='4' fill='%231d4ed8'/%3E%3C/svg%3E" />
+  <title>智慧照護居家聯絡簿｜Pilot 正式封版</title>
+
+  <style>
+    /* =====================================================================
+       零外部 CDN 現代化醫療照護設計系統（CSS Variables + Mobile First）
+       ===================================================================== */
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-border: #99f6e4;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --success-border: #86efac;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+      --draft-border: #64748b;
+      --draft-bg: #f1f5f9;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09);
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* 2. LINE 瀏覽器防裁切：100dvh 搭配 100vh fallback */
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 2. iOS Safari 與 LINE 點擊輸入框防自動放大跑版 */
+    input, textarea, select {
+      font-size: 16px !important;
+      font-family: inherit;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+    .mobile-shell { width: 100%; max-width: 460px; margin: 0 auto; }
+
+    /* 動畫 */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.24s ease-out forwards; }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+    }
+    .pulse-red { animation: pulseRed 1.8s infinite; }
+
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: #fff;
+      border-radius: 4px;
+      animation: wave 0.7s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+
+    /* =====================================================================
+       全域頂部導航列（含 🔄 重置按鈕）
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+    .btn-home:hover { background: #e2e8f0; }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .nav-tab {
+      position: relative;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .nav-tab.active {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      margin-left: 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .nav-dot {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      border: 2px solid #fff;
+    }
+
+    .btn-reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #fff1f2;
+      color: #be123c;
+      border: 1px solid #fecdd3;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-reset:hover { background: #ffe4e6; }
+
+    /* =====================================================================
+       通用卡片、標籤與按鈕
+       ===================================================================== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-blue {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1.5px solid var(--primary-border);
+      border-left: 5px solid var(--primary);
+    }
+    .card-ai-draft {
+      background: var(--draft-bg);
+      border: 2px dashed var(--draft-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-blue { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary-border); }
+    .pill-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+    .pill-green { background: var(--success-soft); color: var(--success); border: 1px solid var(--success-border); }
+    .pill-red { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+    .pill-gray { background: #f1f5f9; color: var(--text-muted); border: 1px solid #cbd5e1; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-teal { background: var(--teal); color: #fff; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22); }
+    .btn-teal:hover { background: #115e59; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #166534; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+
+    /* =====================================================================
+       視角 0：產品封面 (#view-cover)
+       ===================================================================== */
+    #view-cover {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: linear-gradient(145deg, #eff6ff 0%, #f8fafc 48%, #f0fdfa 100%);
+      padding: 24px 16px calc(32px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .cover-wrap {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .cover-hero {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .cover-title {
+      margin: 12px 0 8px;
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+    .cover-sub {
+      margin: 0 0 18px;
+      font-size: clamp(16px, 2.5vw, 20px);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .const-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .const-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .const-card h3 { margin: 0 0 6px; font-size: 14px; color: #0f172a; }
+    .const-card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .entry-card {
+      text-align: left;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: all 0.18s;
+    }
+    .entry-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .entry-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: var(--primary-soft);
+    }
+    .entry-card h2 { margin: 8px 0 4px; font-size: 18px; color: var(--text); }
+    .entry-card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .entry-cta { font-size: 14px; font-weight: 700; color: var(--primary); }
+
+    /* 直達網址面板 */
+    .url-panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .url-panel summary {
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .url-panel-body {
+      padding: 14px 18px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .url-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .url-row-info { min-width: 0; flex: 1; }
+    .url-row-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .url-row-link {
+      font-size: 11px;
+      color: var(--text-light);
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 2px;
+    }
+    .btn-copy-sm {
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       視角 1：案家／外籍看護端 (#view-family)
+       ===================================================================== */
+    #view-family {
+      flex: 1;
+      background: #eef2f6;
+      padding: 0;
+    }
+    .liff-container {
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: calc(100vh - 58px);
+      min-height: calc(100dvh - 58px);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow-md);
+    }
+    .liff-header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+      color: #fff;
+      padding: 14px 16px 14px;
+    }
+    .liff-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .lang-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .lang-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      text-align: center;
+    }
+    .lang-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: var(--shadow-sm);
+    }
+    .onboard-toggle {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .onboard-toggle.on {
+      background: #4ade80;
+      color: #052e16;
+      border-color: #86efac;
+    }
+
+    .liff-body {
+      flex: 1;
+      padding: 14px 14px calc(92px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .status-banner {
+      border-radius: 16px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .status-green { background: var(--success-soft); border: 1.5px solid var(--success-border); color: var(--success); }
+    .status-red { background: var(--danger-soft); border: 2px solid var(--danger); color: var(--danger); }
+    .obs-bar {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .world-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .world-tab {
+      padding: 10px 8px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .world-tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .world-tab.active-gray {
+      background: #334155;
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .care-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+      color: #1e293b;
+    }
+    .care-list li { margin-bottom: 6px; }
+
+    .quiz-box {
+      margin-top: 12px;
+      background: #f0f9ff;
+      border: 1.5px solid #bae6fd;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .quiz-opt:hover { background: #eff6ff; border-color: var(--primary); }
+
+    /* 案家端底部固定操作列（含 safe-area-inset-bottom） */
+    .liff-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    }
+
+    /* =====================================================================
+       視角 2：工作人員端 (#view-staff)
+       ===================================================================== */
+    #view-staff {
+      flex: 1;
+      padding: 16px 14px calc(32px + env(safe-area-inset-bottom));
+    }
+    .staff-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .role-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .role-bar { grid-template-columns: repeat(4, 1fr); }
+    }
+    .role-btn {
+      position: relative;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      transition: all 0.15s;
+    }
+    .role-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .role-btn-title { font-size: 13px; font-weight: 800; }
+    .role-btn-sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+    .cw-banner {
+      background: linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cw-big-rule {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    /* =====================================================================
+       視角 3：機構主管 Pilot 後台 (#view-admin)
+       ===================================================================== */
+    #view-admin {
+      flex: 1;
+      padding: 18px 14px calc(36px + env(safe-area-inset-bottom));
+    }
+    .admin-wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12px; font-weight: 700; color: var(--text-light); }
+    .kpi-val { font-size: 28px; font-weight: 800; color: var(--text); margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+
+    /* =====================================================================
+       彈窗與 Toast
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      border-radius: 24px 24px 0 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+    }
+    @media (min-width: 600px) {
+      .modal-sheet { border-radius: 24px; }
+    }
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      gap: 8px;
+    }
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cat-chip {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .cat-chip.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .cat-chip.selected-fall {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .form-control:focus { border-color: var(--primary); }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      width: calc(100% - 28px);
+      max-width: 420px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      border-left: 4px solid #38bdf8;
+      animation: fadeUp 0.2s ease-out;
+    }
+    .toast.success { border-left-color: #4ade80; }
+    .toast.danger { background: #991b1b; border-left-color: #fca5a5; }
+    .toast.warn { background: #78350f; border-left-color: #fcd34d; }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       頂部固定導航列（進入任一視角後顯示，含 🔄 一鍵重置按鈕）
+       ===================================================================== -->
+  <header id="global-topbar" class="topbar hidden">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button type="button" class="btn-home" onclick="navigateView('cover')">🏠 封面</button>
+      </div>
+
+      <nav class="nav-tabs" aria-label="視角切換">
+        <button type="button" id="nav-family" class="nav-tab" onclick="navigateView('family')">
+          📱 案家/看護
+          <span id="dot-family" class="nav-dot hidden"></span>
+        </button>
+        <button type="button" id="nav-staff" class="nav-tab" onclick="navigateView('staff')">
+          🩺 工作人員
+          <span id="badge-staff" class="nav-badge hidden"></span>
+        </button>
+        <button type="button" id="nav-admin" class="nav-tab" onclick="navigateView('admin')">
+          📊 主管後台
+          <span id="dot-admin" class="nav-dot hidden"></span>
+        </button>
+      </nav>
+
+      <button type="button" class="btn-reset" onclick="openModal('modal-reset')" title="清除 localStorage 並還原初始測試資料">
+        🔄 重置
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       視角 0：產品封面 (#view-cover)
+       ===================================================================== -->
+  <section id="view-cover">
+    <div class="cover-wrap fade-up">
+      <div class="cover-hero">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span class="pill pill-blue">📘 台灣居家長照 Pilot 正式封版</span>
+          <span class="pill pill-teal">📱 GitHub 手機實測強化版（零 CDN）</span>
+        </div>
+
+        <h1 class="cover-title">智慧照護居家聯絡簿</h1>
+        <p class="cover-sub">讓居服員、看護、家屬和治療師，看的是同一本照護說明書。</p>
+        <p style="margin:0;font-size:14px;color:var(--text-muted);">
+          設計哲學：<strong>「不要讓使用者看到你有多聰明，讓他只感覺自己很省事。」</strong>
+        </p>
+
+        <!-- 三大產品憲法卡片 -->
+        <div class="const-grid">
+          <div class="const-card">
+            <h3>① 首頁核心卡嚴格 ≤ 5 張</h3>
+            <p>杜絕資訊膨脹，其餘補充指引收合至抽屜；停用項目獨立歸檔，不殘留舊醫囑。</p>
+          </div>
+          <div class="const-card">
+            <h3>② AI 僅觸發評估，不出醫囑</h3>
+            <p>AI 絕不擅自建議或修改臨床數值；所有照護標準皆須由專業人員線下評估後實名發布。</p>
+          </div>
+          <div class="const-card">
+            <h3>③ 治理與使用視角徹底分離</h3>
+            <p>案家與外籍看護零治理雜訊；居服員進門只看兩件事，專業分流各自對焦。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三大快捷入口 -->
+      <div class="entry-grid">
+        <button type="button" class="entry-card" onclick="navigateView('family')">
+          <div>
+            <div class="entry-icon">📱</div>
+            <h2>1. 案家／外籍看護端</h2>
+            <p>模擬 LINE LIFF 手機介面，支援繁中／口語印尼文／口語越南文、新成員導覽、雙世界分頁與 6 類現象回報。</p>
+          </div>
+          <span class="entry-cta">進入案家與看護介面 →</span>
+        </button>
+
+        <button type="button" class="entry-card" onclick="navigateView('staff')">
+          <div>
+            <div class="entry-icon" style="background:var(--teal-soft);">🩺</div>
+            <h2>2. 工作人員端（4 角色分流）</h2>
+            <p>居服員極簡兩區塊首頁（今天照這樣做＋5 秒語音交班）；ST／RN／PT 各自檢視評估觸發、軟分流與抽查。</p>
+          </div>
+          <span class="entry-cta" style="color:var(--teal);">進入工作人員看板 →</span>
+        </button>
+
+        <button type="button" class="entry-card" onclick="navigateView('admin')">
+          <div>
+            <div class="entry-icon" style="background:#f1f5f9;">📊</div>
+            <h2>3. 機構主管 Pilot 後台</h2>
+            <p>雙軌分離指標（認知一致率 vs. 行為抽查正確率）、14/30/90 天新鮮度、真實行為計數與誠實 Pilot 驗證目標。</p>
+          </div>
+          <span class="entry-cta" style="color:#0f172a;">進入機構主管後台 →</span>
+        </button>
+      </div>
+
+      <!-- 4. GitHub 手機實測直達網址面板 -->
+      <details class="url-panel">
+        <summary>
+          <span>📱 GitHub 手機實測直達網址（一鍵複製・自動附帶跳出 LINE 參數）</span>
+          <span style="font-size:12px;color:var(--primary);">點擊展開 ▼</span>
+        </summary>
+        <div id="cover-url-list" class="url-panel-body"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       視角 1：案家／外籍看護端 (#view-family)
+       ===================================================================== -->
+  <main id="view-family" class="hidden">
+    <div class="liff-container">
+      <!-- LINE LIFF 模擬頂部 -->
+      <div class="liff-header">
+        <div class="liff-header-top">
+          <div>
+            <div id="fam-title" style="font-size:16px;font-weight:800;">智慧照護居家聯絡簿</div>
+            <div id="fam-subtitle" style="font-size:12px;opacity:0.88;">王伯伯家・照護說明書</div>
+          </div>
+          <button type="button" id="btn-onboarding" class="onboard-toggle" onclick="toggleOnboarding()"></button>
+        </div>
+
+        <!-- 多語系即時切換 -->
+        <div class="lang-bar">
+          <button type="button" id="lang-zh-TW" class="lang-btn" onclick="setLang('zh-TW')">繁體中文</button>
+          <button type="button" id="lang-id" class="lang-btn" onclick="setLang('id')">Bahasa ID</button>
+          <button type="button" id="lang-vi" class="lang-btn" onclick="setLang('vi')">Tiếng Việt</button>
+        </div>
+      </div>
+
+      <!-- 案家端主體 -->
+      <div class="liff-body">
+        <!-- 新成員導覽進度條 -->
+        <div id="fam-onboard-box" class="card hidden" style="background:#f0fdf4;border-color:#86efac;padding:13px;">
+          <div id="fam-onboard-text" style="font-size:13px;font-weight:700;color:#14532d;"></div>
+          <div style="height:8px;background:#dcfce7;border-radius:99px;overflow:hidden;margin-top:8px;">
+            <div id="fam-onboard-bar" style="height:100%;background:#15803d;transition:width 0.3s;"></div>
+          </div>
+        </div>
+
+        <!-- 跌倒緩衝紅燈橫幅 -->
+        <div id="fam-fall-alert" class="status-banner status-red pulse-red hidden">
+          <div id="fam-fall-title"></div>
+          <div id="fam-fall-119" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fee2e2;color:#7f1d1d;font-size:13px;"></div>
+        </div>
+
+        <!-- 共識狀態橫幅 -->
+        <div id="fam-consensus-banner" class="status-banner status-green"></div>
+
+        <!-- 醫療級觀測紀錄列 -->
+        <div id="fam-obs-bar" class="obs-bar"></div>
+
+        <!-- 雙世界分頁切換 -->
+        <div class="world-tabs">
+          <button type="button" id="tab-world-care" class="world-tab active" onclick="setFamilyWorld('care')"></button>
+          <button type="button" id="tab-world-notice" class="world-tab" onclick="setFamilyWorld('notice')"></button>
+        </div>
+
+        <!-- 分頁 A：📘 照護說明書（零治理雜訊：無版本號、無 A/B 級、無 4/5 上限、無黃燈） -->
+        <div id="family-world-care" style="display:flex;flex-direction:column;gap:12px;">
+          <div id="family-core-cards" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+          <!-- 可收合：更多照顧提醒 -->
+          <details id="family-extra-drawer" class="card" style="padding:0;overflow:hidden;">
+            <summary id="family-extra-title" style="padding:14px 16px;font-size:14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;"></summary>
+            <div id="family-extra-body" style="padding:0 16px 14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px;padding-top:12px;"></div>
+          </details>
+
+          <!-- 可收合：已停用照護項目紀錄 -->
+          <details id="family-disabled-drawer" class="card" style="padding:0;overflow:hidden;background:#f1f5f9;">
+            <summary id="family-disabled-title" style="padding:13px 16px;font-size:13px;font-weight:700;color:var(--text-muted);cursor:pointer;list-style:none;"></summary>
+            <div id="family-disabled-body" style="padding:0 16px 14px;font-size:13px;color:var(--text-muted);line-height:1.6;"></div>
+          </details>
+        </div>
+
+        <!-- 分頁 B：📌 家庭日常公告（灰色家庭世界） -->
+        <div id="family-world-notice" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div id="fam-archive-note" class="pill pill-gray" style="border-radius:12px;padding:9px 12px;font-size:12px;"></div>
+
+          <form class="card" onsubmit="submitNotice(event)" style="display:flex;flex-direction:column;gap:10px;background:#f8fafc;">
+            <div id="fam-notice-form-title" style="font-size:14px;font-weight:800;"></div>
+            <select id="notice-category" class="form-control" onchange="onNoticeCatChange()">
+              <option value="visit">🏥 回診</option>
+              <option value="accompany">🤝 陪診</option>
+              <option value="supply">📦 物資</option>
+              <option value="other">📌 其他照顧事項</option>
+            </select>
+            <div id="notice-other-hint" class="hidden" style="padding:9px 11px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;font-weight:700;">
+              ⚠️ 限與照顧安排直接相關（如輔具維修、裝扶手），限 60 字內
+            </div>
+            <textarea id="notice-input" class="form-control" rows="2" maxlength="120" oninput="updateNoticeCounter()" placeholder="請輸入照顧安排事項..."></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span id="notice-counter" style="font-size:12px;color:var(--text-light);"></span>
+              <button type="submit" id="btn-submit-notice" class="btn btn-dark" style="min-height:40px;padding:8px 16px;font-size:13px;">張貼公告</button>
+            </div>
+          </form>
+
+          <div id="family-notice-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <!-- 案家端底部固定操作列（含 safe-area-inset-bottom） -->
+      <div class="liff-bottom-bar">
+        <button type="button" id="btn-open-report" class="btn btn-primary btn-block" onclick="openReportModal()">
+          💬 留話給照護團隊
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       視角 2：工作人員端 (#view-staff，4 角色嚴格分流)
+       ===================================================================== -->
+  <main id="view-staff" class="hidden">
+    <div class="staff-wrap fade-up">
+      <!-- 頂部案家資訊與收合設定鈕 -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <span class="pill pill-blue">#0892 王伯伯家</span>
+          <span id="staff-status-pill" class="pill pill-green" style="margin-left:6px;"></span>
+        </div>
+        <button type="button" class="btn btn-outline" style="min-height:38px;padding:6px 12px;font-size:12px;" onclick="openStaffSettings()">
+          ⚙️ 進階設定與權限
+        </button>
+      </div>
+
+      <!-- 4 角色切換列 -->
+      <div class="role-bar">
+        <button type="button" id="role-cw" class="role-btn" onclick="setStaffRole('cw')">
+          <div class="role-btn-title">👩‍⚕️ 居服員 林小姐</div>
+          <div class="role-btn-sub">CW・極簡兩區塊</div>
+        </button>
+        <button type="button" id="role-st" class="role-btn" onclick="setStaffRole('st')">
+          <div class="role-btn-title">🗣️ 語言治療師 陳○○</div>
+          <div class="role-btn-sub">ST・吞嚥照護小組</div>
+        </button>
+        <button type="button" id="role-rn" class="role-btn" onclick="setStaffRole('rn')">
+          <div class="role-btn-title">🩺 居家護理師 王○○ <span id="rn-count-badge" class="nav-badge hidden"></span></div>
+          <div class="role-btn-sub">RN・居家護理小組</div>
+        </button>
+        <button type="button" id="role-pt" class="role-btn" onclick="setStaffRole('pt')">
+          <div class="role-btn-title">🤸 物理治療師 林○○ <span id="pt-warn-dot" class="hidden">🟡</span></div>
+          <div class="role-btn-sub">PT・復能治療小組</div>
+        </button>
+      </div>
+
+      <!-- 角色動態內容區 -->
+      <div id="staff-content" class="fade-up" style="display:flex;flex-direction:column;gap:14px;"></div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       視角 3：機構主管 Pilot 後台 (#view-admin)
+       ===================================================================== -->
+  <main id="view-admin" class="hidden">
+    <div class="admin-wrap fade-up">
+      <!-- 核心主張橫幅 -->
+      <div class="card" style="background:linear-gradient(135deg,#1e3a8a 0%,#0f766e 100%);color:#fff;border:none;padding:22px;">
+        <div style="font-size:12px;font-weight:700;opacity:0.9;">機構主管／A 個管師 Pilot 實測後台</div>
+        <h1 style="margin:6px 0 6px;font-size:clamp(18px,3.2vw,24px);font-weight:800;">
+          「讓居服員、看護、家屬和治療師，看的是同一本照護說明書。」
+        </h1>
+        <div style="font-size:13px;opacity:0.92;">
+          雙軌分離指標・14 / 30 / 90 天模組新鮮度・單點高風險紅燈覆蓋・零虛構 ROI
+        </div>
+      </div>
+
+      <!-- 雙軌指標分離與真實行為計數 -->
+      <div id="admin-kpi-grid" class="kpi-grid"></div>
+
+      <!-- 案家總覽狀態表 -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h2 style="margin:0;font-size:16px;font-weight:800;">📋 Pilot 案家共識與新鮮度總覽（3 戶範例）</h2>
+            <p style="margin:3px 0 0;font-size:12px;color:var(--text-light);">#0892 王伯伯家與案家端、工作人員端完全即時連動</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>案家代號</th>
+                <th>共識與安全燈號</th>
+                <th>雙軌指標（認知 / 行為抽查）</th>
+                <th>分模組新鮮度 (14/30/90 天)</th>
+                <th>本月真實行為累計</th>
+              </tr>
+            </thead>
+            <tbody id="admin-household-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 誠實的 Pilot 驗證目標表 -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:16px 18px;border-bottom:1px solid var(--border);">
+          <h2 style="margin:0;font-size:16px;font-weight:800;">🎯 第 0 週建檔基線 vs. 3 個月 Pilot 待驗證目標（Target）</h2>
+          <p style="margin:3px 0 0;font-size:12px;color:var(--text-light);">絕不虛構已達成的 ROI 百分比，所有數據於 10 戶實測期間客觀蒐集</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>驗證面向</th>
+                <th>第 0 週建檔基線 (Baseline)</th>
+                <th>3 個月待驗證目標 (Target)</th>
+                <th>資料來源</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>居服員進門採用率</strong></td>
+                <td>⏳ 第 0 週紀錄現行 LINE 爬文與口頭交接頻率</td>
+                <td><span class="pill pill-warn">待驗證目標：第 14 天每日掃碼 ≥ 70%</span></td>
+                <td>進門查看與 5 秒語音交班時間戳</td>
+              </tr>
+              <tr>
+                <td><strong>外籍看護實作正確率</strong></td>
+                <td>⏳ 第 0 週現場抽查口頭轉達基準</td>
+                <td><span class="pill pill-warn">待驗證目標：現場抽查正確率 ≥ 85%</span></td>
+                <td>RN / PT 現場抽查紀錄（與線上確認分離）</td>
+              </tr>
+              <tr>
+                <td><strong>標準不一致客訴</strong></td>
+                <td>⏳ 第 0 週調閱過去 3 個月督導客訴紀錄</td>
+                <td><span class="pill pill-warn">待驗證目標：較基線下降 ≥ 50%</span></td>
+                <td>機構督導月報對照</td>
+              </tr>
+              <tr>
+                <td><strong>RN 軟分流覆核負荷</strong></td>
+                <td>⏳ 第 0 週評估現行群組訊息處理耗時</td>
+                <td><span class="pill pill-warn">待驗證目標：一般觀察自動歸檔 ≥ 40%</span></td>
+                <td>6 類現象分流統計</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 主管端實測直達網址面板 -->
+      <details class="url-panel" open>
+        <summary>
+          <span>📱 實測直達網址與 QR 測試清單（一鍵複製）</span>
+          <span style="font-size:12px;color:var(--primary);">自動附帶 &openExternalBrowser=1</span>
+        </summary>
+        <div id="admin-url-list" class="url-panel-body"></div>
+      </details>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       彈窗 1：案家「💬 留話給照護團隊」（6 類現象通報）
+       ===================================================================== -->
+  <div id="modal-report" class="modal-backdrop hidden" onclick="backdropClose(event, 'modal-report')">
+    <div class="modal-sheet fade-up">
+      <div class="modal-header">
+        <div>
+          <h3 id="rep-title" style="margin:0;font-size:16px;font-weight:800;">💬 留話給照護團隊</h3>
+          <div id="rep-sub" style="font-size:12px;color:var(--text-light);margin-top:2px;">勾選看到的現象，系統自動分流給護理師覆核</div>
+        </div>
+        <button type="button" onclick="closeModal('modal-report')" style="font-size:18px;padding:4px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="rep-cat-grid" class="cat-grid"></div>
+        <textarea id="rep-note" class="form-control" rows="3" placeholder="簡單描述狀況（選填）..."></textarea>
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-light);">⚡ 現場實測一鍵範例：</div>
+          <button type="button" class="btn btn-outline" style="min-height:36px;font-size:12px;justify-content:flex-start;color:var(--danger);border-color:var(--danger-border);" onclick="fillReportSample('fall')">⚠️ 測試跌倒：阿公剛剛在浴室滑倒</button>
+          <button type="button" class="btn btn-outline" style="min-height:36px;font-size:12px;justify-content:flex-start;color:var(--warn);border-color:var(--warn-border);" onclick="fillReportSample('mood')">🧠 測試高疑慮：昨晚躁動沒睡、拒吃早餐</button>
+          <button type="button" class="btn btn-outline" style="min-height:36px;font-size:12px;justify-content:flex-start;color:var(--success);border-color:var(--success-border);" onclick="fillReportSample('general')">❓ 測試一般觀察：今天胃口普通精神還好</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-report')">取消</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="submitReport()">送出給照護團隊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       彈窗 2：留話送出回執（含跌倒緩衝紅燈 / 119 警語）
+       ===================================================================== -->
+  <div id="modal-receipt" class="modal-backdrop hidden" onclick="backdropClose(event, 'modal-receipt')">
+    <div class="modal-sheet fade-up">
+      <div class="modal-header" id="receipt-header">
+        <h3 id="receipt-title" style="margin:0;font-size:16px;font-weight:800;"></h3>
+        <button type="button" onclick="closeModal('modal-receipt')" style="font-size:18px;padding:4px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="receipt-body" style="margin:0;font-size:14px;color:var(--text);"></p>
+        <div id="receipt-119" class="hidden" style="padding:12px;border-radius:12px;background:#fef2f2;border:2px solid #dc2626;color:#991b1b;font-size:14px;font-weight:800;">
+          ⚠️ 如有外傷、意識不清、呼吸困難或劇痛，請先撥打 119！
+        </div>
+        <div id="receipt-route" class="pill pill-gray" style="border-radius:10px;padding:8px 10px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-dark btn-block" onclick="closeModal('modal-receipt')">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       彈窗 3：工作人員進階設定（三入口備援＋代班 24hr 核准＋RBAC 矩陣）
+       ===================================================================== -->
+  <div id="modal-staff-settings" class="modal-backdrop hidden" onclick="backdropClose(event, 'modal-staff-settings')">
+    <div class="modal-sheet fade-up" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 style="margin:0;font-size:16px;font-weight:800;">⚙️ 進階設定、三入口備援與權限矩陣</h3>
+        <button type="button" onclick="closeModal('modal-staff-settings')" style="font-size:18px;padding:4px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px;font-weight:800;">1. 三層進門備援入口模擬</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button type="button" id="ent-qr" class="btn btn-outline" style="font-size:12px;padding:8px;" onclick="setEntry('qr')">📷 冰箱 QR</button>
+          <button type="button" id="ent-line" class="btn btn-outline" style="font-size:12px;padding:8px;" onclick="setEntry('line')">💬 LINE 選單</button>
+          <button type="button" id="ent-sub" class="btn btn-outline" style="font-size:12px;padding:8px;" onclick="setEntry('sub')">🔑 代班 24hr</button>
+        </div>
+        <div id="entry-detail" style="padding:12px;border-radius:12px;background:#f8fafc;border:1px solid var(--border);font-size:13px;"></div>
+
+        <div style="font-size:13px;font-weight:800;margin-top:4px;">2. 角色編輯權限矩陣 (RBAC)</div>
+        <div class="table-wrap" style="border:1px solid var(--border);border-radius:12px;">
+          <table style="min-width:420px;font-size:12px;">
+            <thead>
+              <tr><th>角色</th><th>可修改發布</th><th>介面聚焦</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>CW 居服員</strong></td><td>僅語音交班</td><td>今天照這樣做＋5 秒交班</td></tr>
+              <tr><td><strong>ST 語言治療師</strong></td><td>吞嚥照護（30天）</td><td>AI 評估觸發提醒</td></tr>
+              <tr><td><strong>RN 居家護理師</strong></td><td>管路／用藥（14天）</td><td>軟分流待辦＋現場抽查</td></tr>
+              <tr><td><strong>PT 物理治療師</strong></td><td>移位防跌（90天）</td><td>週期確認＋移位抽查</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-dark btn-block" onclick="closeModal('modal-staff-settings')">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       彈窗 4：一鍵重置測試資料確認（絕不使用原生 confirm()）
+       ===================================================================== -->
+  <div id="modal-reset" class="modal-backdrop hidden" onclick="backdropClose(event, 'modal-reset')">
+    <div class="modal-sheet fade-up" style="max-width:400px;">
+      <div class="modal-header">
+        <h3 style="margin:0;font-size:16px;font-weight:800;">🔄 重置所有測試資料？</h3>
+        <button type="button" onclick="closeModal('modal-reset')" style="font-size:18px;padding:4px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:14px;color:var(--text-muted);">
+          這會清除本機 <code>localStorage</code> 暫存的所有操作（含版本發布、跌倒通報、抽查紀錄與公告），還原為初始範例，方便交給下一位受測者體驗。
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modal-reset')">取消</button>
+        <button type="button" class="btn btn-danger" style="flex:1;" onclick="confirmResetState()">確認重置資料</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知區 -->
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <!-- =====================================================================
+       原生 Vanilla JavaScript 核心狀態與跨視角即時連動引擎
+       ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'carebook_pilot_state_v2';
+
+    /* 初始預設資料（乾淨假資料，無真實個資） */
+    function createDefaultState() {
+      return {
+        view: 'cover',       // cover | family | staff | admin
+        staffRole: 'cw',     // cw | st | rn | pt
+        lang: 'zh-TW',       // zh-TW | id | vi
+        familyWorld: 'care', // care | notice
+        onboarding: false,
+        onboardCount: 2,
+        quizDone: false,
+        entryMode: 'qr',
+        subApproved: false,
+
+        // 安全與共識狀態
+        fallAlert: false,
+        rnRed: false,
+        spotRed: false,
+        redReason: '',
+
+        // 觀測時間
+        obsTime: '今天 10:30',
+        obsStaff: '居服員林小姐',
+
+        // 專業模組狀態
+        swallowVer: 'v1.8',
+        swallowDays: 7,
+        stPublished: false,
+        tubeDays: 6,
+        ptDays: 94, // 初始逾 90 天黃燈
+        ptLastCheck: '移位操作正確・3 天前',
+
+        // 雙軌指標與真實行為計數
+        spotPass: 16,
+        spotTotal: 18,
+        voiceCount: 48,
+        viewCount: 127,
+        highRiskAck: 31,
+        autoArchivedCount: 14,
+
+        // 家庭公告
+        notices: [
+          {
+            id: 'n1',
+            cat: 'visit',
+            author: '王大姊',
+            time: '12/09',
+            daysLeft: 88,
+            text: '本週五 09:30 神經內科回診，請先備妥健保卡與血壓紀錄本。'
+          },
+          {
+            id: 'n2',
+            cat: 'supply',
+            author: '看護 Siti',
+            time: '12/10',
+            daysLeft: 89,
+            text: '增稠粉剩下半罐，請家屬週末協助補貨。'
+          }
+        ],
+
+        // RN 軟分流待辦與自動歸檔日誌
+        rnQueue: [
+          {
+            id: 'q1',
+            time: '今天 08:45',
+            sender: '家屬王大姊',
+            cats: ['eating'],
+            isFall: false,
+            note: '昨晚喝湯時有輕微清喉嚨兩聲，已提醒放慢速度。'
+          }
+        ],
+        rnArchive: [
+          {
+            id: 'a1',
+            time: '昨天 19:20',
+            sender: '看護 Siti',
+            note: '下午有在客廳走動 10 分鐘，晚餐全部吃完，精神不錯。'
+          }
+        ]
+      };
+    }
+
+    /* 載入 localStorage 並與預設值合併 */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return Object.assign(createDefaultState(), JSON.parse(raw));
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // 忽略隱私模式寫入限制
+      }
+    }
+
+    let state = loadState();
+    let tempReportCats = [];
+    let isRecording = false;
+    let voiceDraft = '';
+
+    /* 多語系辭典（道地長照口語） */
+    const I18N = {
+      'zh-TW': {
+        title: '智慧照護居家聯絡簿',
+        sub: '王伯伯家・照護說明書',
+        onboardOn: '🌱 新成員導覽：開',
+        onboardOff: '🌱 新成員導覽',
+        onboardTip: (c) => `新成員導覽：剩餘 5 天自動結束，或完成 3 項核心確認（目前 ${c}/3）自動關閉`,
+        green: '🟢 大家目前依同一版照護說明書執行',
+        redTeam: '🔴 照護團隊正在協助確認重要安全細節',
+        fallTitle: '🔴 已收到跌倒通報，等待護理師確認',
+        fall119: '⚠️ 如有外傷、意識不清或劇痛，請先撥打 119',
+        obs: (t, s) => `📋 最近一次觀測未記錄異常｜最後觀測：${t}（${s}）`,
+        obsAlert: (t, s) => `📋 照護團隊已收到觀察並跟進中｜最後觀測：${t}（${s}）`,
+        tabCare: '📘 照護說明書',
+        tabNotice: '📌 家庭日常公告',
+        btnReport: '💬 留話給照護團隊',
+        extraTitle: '📂 更多照顧提醒（點擊展開）',
+        disabledTitle: '⛔ 已停用照護項目紀錄（點擊查看）',
+        disabledBody: '項目：鼻胃管照護｜停用原因：已拔管改由口進食｜停用時間：11/10｜取代項目：飲食與吞嚥照護',
+        archiveNote: '🧹 90 天自動封存，避免變成聊天群組（僅限 4 類照顧事項）',
+        noticeFormTitle: '➕ 新增家庭日常公告',
+        cards: [
+          {
+            icon: '🥣', title: '飲食與吞嚥照護', badge: '✅ 治療師已確認目前適用', quiz: true,
+            items: [
+              '喝水、清湯、果汁：每 100cc 加 2 匙增稠粉攪勻，不可直接喝清湯。',
+              '食物打成細軟泥狀或布丁狀，坐直 90 度進食，飯後坐滿 30 分鐘。'
+            ],
+            updatedItem: '最新確認補充：每口小口慢嚥，確認吞淨無清喉嚨聲再進下一口。'
+          },
+          {
+            icon: '💊', title: '用藥安全', badge: '✅ 護理師已確認目前適用',
+            items: ['每天早餐飯後服降血壓藥 1 顆，配增稠開水吞服，不可躺著餵藥。']
+          },
+          {
+            icon: '🦯', title: '移位與防跌', badge: '✅ 治療師已確認目前適用',
+            items: ['下床先坐床緣 30 秒防頭暈 ➔ 穿防滑鞋 ➔ 雙手扶助行器站起。']
+          },
+          {
+            icon: '👀', title: '異常觀察重點', badge: '✅ 護理師已確認目前適用',
+            items: ['留意發燒、呼吸費力、嗆咳、跌倒或突然躁動失眠；緊急危險請直接撥打 119。']
+          }
+        ],
+        extras: [
+          '🧴 皮膚保濕：洗澡後 5 分鐘內塗抹乳液，觀察尾骶骨與腳跟。',
+          '🤸 關節活動：每天下午協助左側手腳溫和被動伸展各 10 次。'
+        ],
+        quizTitle: '😊 一起確認看看（10秒小提醒）',
+        quizQ: '幫阿公準備 100cc「清湯」時，需要加增稠粉嗎？',
+        quizYes: '要，每 100cc 加 2 匙增稠粉攪勻',
+        quizNo: '不用，只有白開水才要加',
+        quizOk: '🎉 太棒了！完全正確，清湯跟開水一樣都要加增稠粉才安全。',
+        quizHint: '💡 貼心小提醒：清湯流速很快很容易嗆到，所以喝湯也一定要加 2 匙增稠粉喔！',
+        quizDone: '✨ 已完成核心確認（喝水與清湯 100cc ＋ 2 匙增稠粉）'
+      },
+      'id': {
+        title: 'Buku Panduan Rawat Rumah',
+        sub: 'Rumah Kakek Wang • Panduan Harian',
+        onboardOn: '🌱 Panduan Baru: ON',
+        onboardOff: '🌱 Panduan Baru',
+        onboardTip: (c) => `Panduan Baru: Otomatis selesai dalam 5 hari atau setelah 3 konfirmasi (${c}/3)`,
+        green: '🟢 Semua tim mengikuti panduan perawatan yang sama',
+        redTeam: '🔴 Tim perawatan sedang mengecek keamanan penting',
+        fallTitle: '🔴 Laporan jatuh diterima, menunggu perawat cek',
+        fall119: '⚠️ Jika ada luka, pingsan, atau sakit berat, segera telepon 119',
+        obs: (t, s) => `📋 Observasi terakhir tidak ada kelainan｜${t} (Perawat Lin)`,
+        obsAlert: (t, s) => `📋 Tim perawatan sedang menindaklanjuti｜${t}`,
+        tabCare: '📘 Panduan Rawat',
+        tabNotice: '📌 Info Keluarga',
+        btnReport: '💬 Kirim Pesan ke Tim Perawatan',
+        extraTitle: '📂 Pengingat Rawat Lainnya (Klik buka)',
+        disabledTitle: '⛔ Riwayat Perawatan Dihentikan (Klik lihat)',
+        disabledBody: 'Selang makan NGT sudah dilepas (10/11) karena menelan membaik. Ikuti panduan makan & minum sekarang.',
+        archiveNote: '🧹 Arsip otomatis 90 hari agar tidak jadi grup chat biasa',
+        noticeFormTitle: '➕ Tulis Info Perawatan Keluarga',
+        cards: [
+          {
+            icon: '🥣', title: 'Makan & Menelan', badge: '✅ Terapis memastikan masih berlaku', quiz: true,
+            items: [
+              'Air putih, kuah sup, jus: setiap 100cc tambah 2 sendok bubuk pengental, aduk rata. Jangan minum kuah bening langsung.',
+              'Siapkan makanan halus seperti puding, duduk tegak 90 derajat, tetap duduk 30 menit setelah makan.'
+            ],
+            updatedItem: 'Info terbaru: Suap perlahan, pastikan mulut bersih dan tidak berdehem (perhatikan jika perlu sedot dahak).'
+          },
+          {
+            icon: '💊', title: 'Keamanan Obat', badge: '✅ Perawat memastikan masih berlaku',
+            items: ['Minum 1 obat tensi setelah sarapan dengan air bubuk pengental, dilarang minum sambil berbaring.']
+          },
+          {
+            icon: '🦯', title: 'Pindah & Cegah Jatuh', badge: '✅ Terapis memastikan masih berlaku',
+            items: ['Duduk di tepi kasur 30 detik agar tidak pusing ➔ pakai sandal anti-slip ➔ pegang walker.']
+          },
+          {
+            icon: '👀', title: 'Tanda Bahaya', badge: '✅ Perawat memastikan masih berlaku',
+            items: ['Perhatikan demam, napas sesak, tersedak, jatuh, atau gelisah. Darurat langsung telepon 119.']
+          }
+        ],
+        extras: [
+          '🧴 Perawatan Kulit: Oleskan losion 5 menit setelah mandi.',
+          '🤸 Gerak Sendi: Bantu latihan peregangan tangan dan kaki kiri 10 kali setiap sore.'
+        ],
+        quizTitle: '😊 Yuk Cek Bareng (10 detik)',
+        quizQ: 'Saat menyiapkan 100cc "Kuah Sup" untuk Kakek, apakah perlu ditambah bubuk pengental?',
+        quizYes: 'Ya, tambah 2 sendok bubuk pengental per 100cc',
+        quizNo: 'Tidak perlu, hanya air putih saja',
+        quizOk: '🎉 Bagus sekali! Kuah sup juga wajib pakai bubuk pengental agar aman.',
+        quizHint: '💡 Pengingat ramah: Kuah sup sangat cair dan mudah membuat tersedak, jadi wajib tambah 2 sendok bubuk pengental ya!',
+        quizDone: '✨ Konfirmasi selesai (100cc cair + 2 sendok bubuk pengental)'
+      },
+      'vi': {
+        title: 'Sổ Tay Chăm Sóc Tại Nhà',
+        sub: 'Nhà Ông Vương • Hướng Dẫn Hằng Ngày',
+        onboardOn: '🌱 Hướng dẫn mới: BẬT',
+        onboardOff: '🌱 Hướng dẫn mới',
+        onboardTip: (c) => `Hướng dẫn mới: Tự tắt sau 5 ngày hoặc hoàn thành 3 xác nhận (${c}/3)`,
+        green: '🟢 Mọi người đang làm theo cùng một hướng dẫn chăm sóc',
+        redTeam: '🔴 Đội chăm sóc đang kiểm tra chi tiết an toàn',
+        fallTitle: '🔴 Đã nhận báo té ngã, chờ y tá xác nhận',
+        fall119: '⚠️ Nếu có vết thương, lơ mơ hoặc đau dữ dội, hãy gọi ngay 119',
+        obs: (t, s) => `📋 Lần kiểm tra gần nhất không bất thường｜${t} (Cô Lâm)`,
+        obsAlert: (t, s) => `📋 Đội y tế đã nhận báo cáo và đang theo dõi｜${t}`,
+        tabCare: '📘 Sổ Hướng Dẫn',
+        tabNotice: '📌 Bảng Tin Gia Đình',
+        btnReport: '💬 Nhắn Tin Cho Đội Chăm Sóc',
+        extraTitle: '📂 Lưu Ý Chăm Sóc Khác (Nhấn mở)',
+        disabledTitle: '⛔ Mục Chăm Sóc Đã Ngưng (Nhấn xem)',
+        disabledBody: 'Ống ăn qua mũi đã được rút ngày 10/11 do nuốt tốt, chuyển sang ăn đường miệng theo hướng dẫn hiện tại.',
+        archiveNote: '🧹 Tự động lưu trữ sau 90 ngày để tránh thành nhóm chat',
+        noticeFormTitle: '➕ Thêm Bảng Tin Gia Đình',
+        cards: [
+          {
+            icon: '🥣', title: 'Ăn Uống & Nuốt', badge: '✅ Chuyên viên xác nhận còn áp dụng', quiz: true,
+            items: [
+              'Nước lọc, canh loãng, nước ép: mỗi 100cc pha 2 muỗng bột làm đặc khuấy đều, không uống canh loãng trực tiếp.',
+              'Chuẩn bị thức ăn xay nhuyễn như bánh flan, ngồi thẳng 90 độ khi ăn, ngồi yên 30 phút sau ăn.'
+            ],
+            updatedItem: 'Cập nhật mới: Đút từng muỗng nhỏ, đợi nuốt sạch không hắng giọng (lưu ý nếu cần hút đờm).'
+          },
+          {
+            icon: '💊', title: 'An Toàn Dùng Thuốc', badge: '✅ Y tá xác nhận còn áp dụng',
+            items: ['Uống 1 viên thuốc huyết áp sau bữa sáng cùng nước pha bột làm đặc, cấm uống khi đang nằm.']
+          },
+          {
+            icon: '🦯', title: 'Di Chuyển & Chống Ngã', badge: '✅ Chuyên viên xác nhận còn áp dụng',
+            items: ['Ngồi mép giường 30 giây tránh chóng mặt ➔ đi dép chống trượt ➔ bám khung tập đi đứng dậy.']
+          },
+          {
+            icon: '👀', title: 'Dấu Hiệu Cần Chú Ý', badge: '✅ Y tá xác nhận còn áp dụng',
+            items: ['Chú ý sốt, khó thở, sặc, té ngã hoặc bồn chồn mất ngủ. Khẩn cấp gọi ngay 119.']
+          }
+        ],
+        extras: [
+          '🧴 Dưỡng Ẩm Da: Thoa kem dưỡng trong 5 phút sau khi tắm.',
+          '🤸 Vận Động Khớp: Hỗ trợ co duỗi nhẹ tay chân trái 10 lần mỗi chiều.'
+        ],
+        quizTitle: '😊 Cùng Kiểm Tra Nhanh (10 giây)',
+        quizQ: 'Khi chuẩn bị 100cc "Nước Canh" cho Ông, có cần thêm bột làm đặc không?',
+        quizYes: 'Có, pha 2 muỗng bột làm đặc mỗi 100cc',
+        quizNo: 'Không cần, chỉ nước lọc mới pha',
+        quizOk: '🎉 Tuyệt vời! Nước canh cũng phải pha bột làm đặc để tránh sặc.',
+        quizHint: '💡 Nhắc nhỏ: Nước canh rất loãng dễ gây sặc, nên nhớ luôn pha 2 muỗng bột làm đặc nhé!',
+        quizDone: '✨ Đã xác nhận (100cc chất lỏng + 2 muỗng bột làm đặc)'
+      }
+    };
+
+    const CAT_MAP = {
+      fever: '🌡️ 發燒',
+      breathing: '🫁 呼吸',
+      eating: '🥣 吃東西',
+      fall: '⚠️ 跌倒',
+      mood: '🧠 情緒／行為改變',
+      general: '❓ 不確定／一般觀察'
+    };
+
+    const NOTICE_CAT_LABEL = {
+      visit: '🏥 回診',
+      accompany: '🤝 陪診',
+      supply: '📦 物資',
+      other: '📌 其他照顧事項'
+    };
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `今天 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    /* 剪貼簿複製（相容 iFrame 與 LINE 瀏覽器） */
+    function copyText(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`📋 已複製「${label}」實測網址！`, 'success');
+      } catch (e) {
+        showToast('請長按網址手動複製', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* 4. 網址參數解析（支援 QR Code 直達角色、語系與新手導覽） */
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get('view');
+      const r = params.get('role');
+      const l = params.get('lang');
+      const ob = params.get('onboarding');
+
+      let changed = false;
+      if (v && ['cover', 'family', 'staff', 'admin'].includes(v)) {
+        state.view = v;
+        changed = true;
+      }
+      if (r && ['cw', 'st', 'rn', 'pt'].includes(r)) {
+        state.staffRole = r;
+        changed = true;
+      }
+      if (l && ['zh-TW', 'id', 'vi'].includes(l)) {
+        state.lang = l;
+        changed = true;
+      }
+      if (ob === '1') {
+        state.onboarding = true;
+        changed = true;
+      }
+      if (changed) saveState();
+    }
+
+    /* 組裝 GitHub 手機實測直達網址列表 */
+    function buildDirectUrlsHtml() {
+      const base = (window.location.origin && window.location.origin !== 'null')
+        ? (window.location.origin + window.location.pathname)
+        : 'https://你的帳號.github.io/carebook-pilot/';
+
+      const links = [
+        { title: '👩‍⚕️ 居服員掃碼直達（CW 極簡首頁）', url: `${base}?view=staff&role=cw&openExternalBrowser=1` },
+        { title: '🇮🇩 印尼看護母語直達（Bahasa ID）', url: `${base}?view=family&lang=id&onboarding=1&openExternalBrowser=1` },
+        { title: '🇻🇳 越南看護母語直達（Tiếng Việt）', url: `${base}?view=family&lang=vi&onboarding=1&openExternalBrowser=1` },
+        { title: '🩺 居家護理師直達（RN 分流覆核）', url: `${base}?view=staff&role=rn&openExternalBrowser=1` },
+        { title: '📊 機構主管 Pilot 後台直達', url: `${base}?view=admin&openExternalBrowser=1` }
+      ];
+
+      return links.map((item) => `
+        <div class="url-row">
+          <div class="url-row-info">
+            <div class="url-row-title">${esc(item.title)}</div>
+            <div class="url-row-link">${esc(item.url)}</div>
+          </div>
+          <button type="button" class="btn-copy-sm" onclick="copyText('${esc(item.url)}', '${esc(item.title)}')">複製網址</button>
+        </div>
+      `).join('');
+    }
+
+    /* 視角切換 */
+    function navigateView(v) {
+      state.view = v;
+      if (v === 'family') state.viewCount += 1;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* 3. 確認重置 localStorage */
+    function confirmResetState() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      const keepView = state.view;
+      state = createDefaultState();
+      state.view = keepView;
+      saveState();
+      closeModal('modal-reset');
+      renderAll();
+      showToast('🔄 已重置所有測試資料，恢復初始範例！', 'success');
+    }
+
+    /* 總渲染 */
+    function renderAll() {
+      const topbar = document.getElementById('global-topbar');
+      topbar.classList.toggle('hidden', state.view === 'cover');
+
+      ['cover', 'family', 'staff', 'admin'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', state.view !== v);
+      });
+
+      ['family', 'staff', 'admin'].forEach((v) => {
+        const btn = document.getElementById(`nav-${v}`);
+        if (btn) btn.classList.toggle('active', state.view === v);
+      });
+
+      const hasAlert = state.fallAlert || state.rnRed || state.spotRed;
+      document.getElementById('dot-family').classList.toggle('hidden', !hasAlert);
+      document.getElementById('dot-admin').classList.toggle('hidden', !hasAlert);
+
+      const staffBadge = document.getElementById('badge-staff');
+      if (state.rnQueue.length > 0) {
+        staffBadge.textContent = state.rnQueue.length;
+        staffBadge.classList.remove('hidden');
+      } else {
+        staffBadge.classList.add('hidden');
+      }
+
+      const urlsHtml = buildDirectUrlsHtml();
+      document.getElementById('cover-url-list').innerHTML = urlsHtml;
+      document.getElementById('admin-url-list').innerHTML = urlsHtml;
+
+      renderFamily();
+      renderStaff();
+      renderAdmin();
+    }
+
+    /* =====================================================================
+       視角 1 渲染：案家／外籍看護端（零治理雜訊）
+       ===================================================================== */
+    function setLang(l) {
+      state.lang = l;
+      saveState();
+      renderFamily();
+      showToast(`已切換語言：${l === 'zh-TW' ? '繁體中文' : l === 'id' ? 'Bahasa Indonesia' : 'Tiếng Việt'}`);
+    }
+
+    function toggleOnboarding() {
+      state.onboarding = !state.onboarding;
+      if (state.onboarding && state.onboardCount >= 3) {
+        state.onboardCount = 2;
+        state.quizDone = false;
+      }
+      saveState();
+      renderFamily();
+      showToast(state.onboarding ? '🌱 已開啟新成員導覽模式' : '已關閉新成員導覽模式');
+    }
+
+    function setFamilyWorld(w) {
+      state.familyWorld = w;
+      saveState();
+      renderFamily();
+    }
+
+    function answerQuiz(isCorrect) {
+      const t = I18N[state.lang];
+      const fb = document.getElementById('quiz-feedback');
+      if (isCorrect) {
+        state.quizDone = true;
+        state.highRiskAck += 1;
+        state.onboardCount = 3;
+        const wasOnboard = state.onboarding;
+        state.onboarding = false;
+        saveState();
+        renderAll();
+        showToast(wasOnboard ? '🎉 完成 3/3 核心確認！新成員導覽已自動關閉' : t.quizOk, 'success');
+      } else if (fb) {
+        fb.className = '';
+        fb.style.cssText = 'margin-top:8px;padding:10px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13px;font-weight:600;';
+        fb.textContent = t.quizHint;
+      }
+    }
+
+    function renderFamily() {
+      const t = I18N[state.lang];
+      document.getElementById('fam-title').textContent = t.title;
+      document.getElementById('fam-subtitle').textContent = t.sub;
+
+      ['zh-TW', 'id', 'vi'].forEach((l) => {
+        document.getElementById(`lang-${l}`).classList.toggle('active', state.lang === l);
+      });
+
+      const obBtn = document.getElementById('btn-onboarding');
+      obBtn.textContent = state.onboarding ? t.onboardOn : t.onboardOff;
+      obBtn.classList.toggle('on', state.onboarding);
+
+      const obBox = document.getElementById('fam-onboard-box');
+      obBox.classList.toggle('hidden', !state.onboarding);
+      document.getElementById('fam-onboard-text').textContent = t.onboardTip(state.onboardCount);
+      document.getElementById('fam-onboard-bar').style.width = `${Math.round((state.onboardCount / 3) * 100)}%`;
+
+      // 跌倒緩衝紅燈
+      const fallBox = document.getElementById('fam-fall-alert');
+      fallBox.classList.toggle('hidden', !state.fallAlert);
+      document.getElementById('fam-fall-title').textContent = t.fallTitle;
+      document.getElementById('fam-fall-119').textContent = t.fall119;
+
+      // 共識狀態橫幅
+      const cons = document.getElementById('fam-consensus-banner');
+      if (state.rnRed || state.spotRed) {
+        cons.className = 'status-banner status-red';
+        cons.textContent = t.redTeam;
+      } else {
+        cons.className = 'status-banner status-green';
+        cons.textContent = t.green;
+      }
+
+      // 醫療級觀測紀錄
+      const obsBar = document.getElementById('fam-obs-bar');
+      obsBar.textContent = (state.fallAlert || state.rnRed)
+        ? t.obsAlert(state.obsTime, state.obsStaff)
+        : t.obs(state.obsTime, state.obsStaff);
+
+      // 雙世界分頁
+      const tabCare = document.getElementById('tab-world-care');
+      const tabNotice = document.getElementById('tab-world-notice');
+      tabCare.textContent = t.tabCare;
+      tabNotice.textContent = t.tabNotice;
+      tabCare.className = `world-tab ${state.familyWorld === 'care' ? 'active' : ''}`;
+      tabNotice.className = `world-tab ${state.familyWorld === 'notice' ? 'active-gray' : ''}`;
+
+      document.getElementById('family-world-care').classList.toggle('hidden', state.familyWorld !== 'care');
+      document.getElementById('family-world-notice').classList.toggle('hidden', state.familyWorld !== 'notice');
+
+      // 渲染 4 張核心藍卡（嚴格隱藏版本號、A/B 級、上限與天數）
+      const cardsHtml = t.cards.map((c, idx) => {
+        const listItems = [...c.items];
+        if (idx === 0 && state.stPublished && c.updatedItem) {
+          listItems.push(c.updatedItem);
+        }
+        let quizHtml = '';
+        if (c.quiz) {
+          quizHtml = state.quizDone
+            ? `<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac;color:#15803d;font-size:13px;font-weight:700;">${esc(t.quizDone)}</div>`
+            : `<div class="quiz-box">
+                <div style="font-size:13px;font-weight:800;color:#0369a1;">${esc(t.quizTitle)}</div>
+                <div style="font-size:13px;font-weight:600;margin-top:4px;">${esc(t.quizQ)}</div>
+                <button type="button" class="quiz-opt" onclick="answerQuiz(true)">${esc(t.quizYes)}</button>
+                <button type="button" class="quiz-opt" onclick="answerQuiz(false)">${esc(t.quizNo)}</button>
+                <div id="quiz-feedback" class="hidden"></div>
+              </div>`;
+        }
+        return `
+          <article class="card card-blue">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:20px;">${c.icon}</span>
+              <h3 style="margin:0;font-size:16px;font-weight:800;">${esc(c.title)}</h3>
+            </div>
+            <span class="pill pill-green" style="font-size:11px;">${esc(c.badge)}</span>
+            <ul class="care-list">
+              ${listItems.map((i) => `<li>${esc(i)}</li>`).join('')}
+            </ul>
+            ${quizHtml}
+          </article>
+        `;
+      }).join('');
+      document.getElementById('family-core-cards').innerHTML = cardsHtml;
+
+      // 新手導覽開啟時隱藏次要抽屜
+      document.getElementById('family-extra-drawer').classList.toggle('hidden', state.onboarding);
+      document.getElementById('family-disabled-drawer').classList.toggle('hidden', state.onboarding);
+
+      document.getElementById('family-extra-title').innerHTML = `<span>${esc(t.extraTitle)}</span><span>▼</span>`;
+      document.getElementById('family-extra-body').innerHTML = t.extras.map((e) => `<div style="font-size:13px;color:var(--text-muted);">${esc(e)}</div>`).join('');
+      document.getElementById('family-disabled-title').textContent = t.disabledTitle;
+      document.getElementById('family-disabled-body').textContent = t.disabledBody;
+
+      // 家庭公告
+      document.getElementById('fam-archive-note').textContent = t.archiveNote;
+      document.getElementById('fam-notice-form-title').textContent = t.noticeFormTitle;
+      document.getElementById('btn-open-report').textContent = t.btnReport;
+
+      document.getElementById('family-notice-list').innerHTML = state.notices.map((n) => `
+        <div class="card" style="padding:14px;background:#fff;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span class="pill pill-gray" style="font-size:11px;">${esc(NOTICE_CAT_LABEL[n.cat] || n.cat)}</span>
+            <span style="font-size:11px;color:var(--warn);font-weight:700;">⏳ 剩 ${n.daysLeft} 天封存</span>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);">${esc(n.text)}</div>
+          <div style="font-size:11px;color:var(--text-light);margin-top:6px;">${esc(n.author)}・${esc(n.time)}</div>
+        </div>
+      `).join('');
+      onNoticeCatChange();
+    }
+
+    function onNoticeCatChange() {
+      const cat = document.getElementById('notice-category').value;
+      const hint = document.getElementById('notice-other-hint');
+      const input = document.getElementById('notice-input');
+      if (cat === 'other') {
+        hint.classList.remove('hidden');
+        input.maxLength = 60;
+        if (input.value.length > 60) input.value = input.value.slice(0, 60);
+      } else {
+        hint.classList.add('hidden');
+        input.maxLength = 120;
+      }
+      updateNoticeCounter();
+    }
+
+    function updateNoticeCounter() {
+      const cat = document.getElementById('notice-category').value;
+      const input = document.getElementById('notice-input');
+      const el = document.getElementById('notice-counter');
+      if (cat === 'other') {
+        el.textContent = `剩餘 ${Math.max(0, 60 - input.value.length)} / 60 字`;
+        el.style.color = '#b45309';
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function submitNotice(e) {
+      e.preventDefault();
+      const cat = document.getElementById('notice-category').value;
+      const input = document.getElementById('notice-input');
+      const val = input.value.trim();
+      if (!val) {
+        showToast('請輸入公告內容', 'warn');
+        return;
+      }
+      state.notices.unshift({
+        id: 'n-' + Date.now(),
+        cat,
+        author: '家屬（剛剛發布）',
+        time: nowTimeStr(),
+        daysLeft: 90,
+        text: val
+      });
+      input.value = '';
+      saveState();
+      renderFamily();
+      showToast('✅ 已發布家庭公告（90 天自動封存）');
+    }
+
+    /* =====================================================================
+       案家 6 類現象通報與軟分流
+       ===================================================================== */
+    function openReportModal() {
+      tempReportCats = [];
+      document.getElementById('rep-note').value = '';
+      renderReportCats();
+      openModal('modal-report');
+    }
+
+    function renderReportCats() {
+      const grid = document.getElementById('rep-cat-grid');
+      grid.innerHTML = Object.keys(CAT_MAP).map((k) => {
+        const sel = tempReportCats.includes(k);
+        const cls = sel ? (k === 'fall' ? 'cat-chip selected-fall' : 'cat-chip selected') : 'cat-chip';
+        return `<button type="button" class="${cls}" onclick="toggleReportCat('${k}')">
+          <span>${CAT_MAP[k]}</span><span>${sel ? '☑️' : '⬜'}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function toggleReportCat(k) {
+      if (tempReportCats.includes(k)) {
+        tempReportCats = tempReportCats.filter((x) => x !== k);
+      } else {
+        tempReportCats.push(k);
+      }
+      renderReportCats();
+    }
+
+    function fillReportSample(type) {
+      const ta = document.getElementById('rep-note');
+      if (type === 'fall') {
+        tempReportCats = ['fall'];
+        ta.value = '阿公剛剛在浴室滑倒，目前先扶著坐下，膝蓋有點紅腫。';
+      } else if (type === 'mood') {
+        tempReportCats = ['mood'];
+        ta.value = '昨晚半夜一直躁動沒睡，早上也不太願意吃早餐。';
+      } else {
+        tempReportCats = ['general'];
+        ta.value = '今天胃口普通，精神還好，下午在客廳看電視。';
+      }
+      renderReportCats();
+    }
+
+    function submitReport() {
+      if (tempReportCats.length === 0) {
+        showToast('請至少勾選一項看到的現象', 'warn');
+        return;
+      }
+      const note = document.getElementById('rep-note').value.trim() || '（家屬已勾選現象）';
+      const hasFall = tempReportCats.includes('fall');
+      const hasEmergency119 = hasFall || tempReportCats.includes('fever') || tempReportCats.includes('breathing');
+      const isHigh = hasFall || tempReportCats.some((c) => ['fever', 'breathing', 'eating', 'mood'].includes(c));
+
+      closeModal('modal-report');
+
+      if (hasFall) {
+        state.fallAlert = true;
+        state.rnQueue.unshift({
+          id: 'q-' + Date.now(),
+          time: nowTimeStr(),
+          sender: '案家／看護（剛通報）',
+          cats: [...tempReportCats],
+          isFall: true,
+          note
+        });
+        showReceipt('🔴 已收到跌倒通報，等待護理師確認', '系統已即時亮起跌倒緩衝紅燈，並置頂派送給居家護理師王○○確認。', true, '分流：跌倒即時緩衝紅燈 ➔ RN 優先覆核');
+      } else if (isHigh) {
+        state.rnQueue.unshift({
+          id: 'q-' + Date.now(),
+          time: nowTimeStr(),
+          sender: '案家／看護（剛留話）',
+          cats: [...tempReportCats],
+          isFall: false,
+          note
+        });
+        showReceipt('🩺 已轉交居家護理師覆核', 'AI 已將此觀察歸類為高疑慮事項並派送 RN 覆核，不會誤觸全案家紅燈。', hasEmergency119, '分流：AI 預判高疑慮 ➔ RN 待辦覆核');
+      } else {
+        state.rnArchive.unshift({
+          id: 'a-' + Date.now(),
+          time: nowTimeStr(),
+          sender: '案家／看護（剛留話）',
+          note
+        });
+        state.autoArchivedCount += 1;
+        showReceipt('📋 已自動收錄至交班日誌', '感謝分享日常觀察！系統已自動歸檔至交班日誌，不打擾護理師急件待辦。', false, '分流：一般觀察 ➔ 自動歸檔（軟分流）');
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function showReceipt(title, body, show119, route) {
+      document.getElementById('receipt-title').textContent = title;
+      document.getElementById('receipt-body').textContent = body;
+      document.getElementById('receipt-119').classList.toggle('hidden', !show119);
+      document.getElementById('receipt-route').textContent = route;
+      openModal('modal-receipt');
+    }
+
+    /* =====================================================================
+       視角 2 渲染：工作人員端（4 角色分流）
+       ===================================================================== */
+    function setStaffRole(r) {
+      state.staffRole = r;
+      saveState();
+      renderStaff();
+    }
+
+    function renderStaff() {
+      ['cw', 'st', 'rn', 'pt'].forEach((r) => {
+        document.getElementById(`role-${r}`).classList.toggle('active', state.staffRole === r);
+      });
+
+      const pill = document.getElementById('staff-status-pill');
+      if (state.fallAlert) {
+        pill.className = 'pill pill-red pulse-red';
+        pill.textContent = '🔴 跌倒通報待確認';
+      } else if (state.rnRed || state.spotRed) {
+        pill.className = 'pill pill-red';
+        pill.textContent = '🔴 單點高風險紅燈';
+      } else {
+        pill.className = 'pill pill-green';
+        pill.textContent = '🟢 共識綠燈';
+      }
+
+      const rnBadge = document.getElementById('rn-count-badge');
+      if (state.rnQueue.length > 0) {
+        rnBadge.textContent = state.rnQueue.length;
+        rnBadge.classList.remove('hidden');
+      } else {
+        rnBadge.classList.add('hidden');
+      }
+      document.getElementById('pt-warn-dot').classList.toggle('hidden', state.ptDays <= 90);
+
+      const box = document.getElementById('staff-content');
+      if (state.staffRole === 'cw') box.innerHTML = buildCW();
+      if (state.staffRole === 'st') box.innerHTML = buildST();
+      if (state.staffRole === 'rn') box.innerHTML = buildRN();
+      if (state.staffRole === 'pt') box.innerHTML = buildPT();
+    }
+
+    /* CW 居服員：極簡兩區塊 */
+    function buildCW() {
+      const updatedBadge = state.stPublished
+        ? `<div style="margin-top:8px;font-size:13px;color:var(--primary);font-weight:700;">✨ 最新補充：每口小口慢嚥，確認吞淨無清喉嚨聲再進下一口</div>`
+        : '';
+      return `
+        <div class="cw-banner">
+          <span>⚡ 進門免爬群組、免重複問家屬｜最新照護標準一眼看懂</span>
+        </div>
+
+        <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <h2 style="margin:0;font-size:18px;font-weight:800;">📌 今天照這樣做</h2>
+          <div class="cw-big-rule">
+            🥣 喝水、清湯、果汁：每 100cc 加 2 匙增稠粉攪勻，食物打泥狀，不可喝清湯。
+            ${updatedBadge}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:8px;font-size:14px;font-weight:700;">
+            <div style="padding:12px 14px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;">🦯 起床：先坐床緣 30 秒 ➔ 穿防滑鞋 ➔ 扶助行器站起</div>
+            <div style="padding:12px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;">💊 用藥：早餐飯後服降血壓藥 1 顆（配增稠開水）</div>
+          </div>
+        </section>
+
+        <section class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;font-weight:800;">🎙️ 出門 5 秒一鍵語音交班</h2>
+            <p style="margin:4px 0 0;font-size:13px;color:var(--text-light);">說完一句話自動建檔，同步更新案家端最後觀測時間</p>
+          </div>
+          <button type="button" class="btn ${isRecording ? 'btn-danger' : 'btn-teal'} btn-block" style="min-height:52px;font-size:15px;" onclick="startVoiceSim()">
+            ${isRecording
+              ? '<span style="display:inline-flex;gap:3px;align-items:center;"><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span></span> 正在辨識語音中...'
+              : '🎙️ 點擊模擬 5 秒語音交班'}
+          </button>
+          ${voiceDraft ? `
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:12px;font-weight:700;color:var(--teal);">✨ 語音轉文字完成：</div>
+              <textarea id="cw-voice-text" class="form-control" rows="2">${esc(voiceDraft)}</textarea>
+              <button type="button" class="btn btn-dark btn-block" onclick="submitVoice()">✅ 確認送出交班</button>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function startVoiceSim() {
+      if (isRecording) return;
+      isRecording = true;
+      renderStaff();
+      setTimeout(() => {
+        isRecording = false;
+        voiceDraft = '今天協助阿公喝水加兩匙增稠粉很順利沒有嗆咳，早餐降血壓藥已服完，助行器行走穩定。';
+        renderStaff();
+        showToast('🎙️ 語音辨識完成，請確認送出');
+      }, 950);
+    }
+
+    function submitVoice() {
+      state.voiceCount += 1;
+      state.obsTime = nowTimeStr();
+      state.obsStaff = '居服員林小姐';
+      voiceDraft = '';
+      saveState();
+      renderAll();
+      showToast(`✅ 語音交班完成！已同步更新案家端最後觀測為「${state.obsTime}」`);
+    }
+
+    /* ST 語言治療師：吞嚥照護小組 */
+    function buildST() {
+      return `
+        <div class="card" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="pill pill-blue">吞嚥照護小組</span>
+            <span class="pill pill-gray">現行版本：${state.swallowVer}</span>
+            <span class="pill pill-green">30 天週期・ST 陳○○ ${state.swallowDays} 天前檢視</span>
+          </div>
+        </div>
+        ${!state.stPublished ? `
+          <div class="card-ai-draft" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:15px;">🤖 AI 評估觸發提醒（僅專業人員可見）</strong>
+              <span class="pill pill-gray">AI 不出醫囑數值</span>
+            </div>
+            <p style="margin:0;font-size:14px;color:var(--text-muted);background:#fff;padding:12px;border-radius:12px;border:1px solid var(--border);">
+              語音交班提及進食有輕微清喉嚨聲，建議語言治療師安排線下重新評估，確認現行照護說明書是否需更新。（不提供線上調整數值選項）
+            </p>
+            <button type="button" class="btn btn-primary btn-block" onclick="publishST()">
+              ✅ 確認已完成線下評估，發布最新照護標準
+            </button>
+          </div>
+        ` : `
+          <div class="card card-blue">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:15px;color:var(--primary-dark);">📘 正式照護標準已更新（${state.swallowVer}）</strong>
+              <span class="pill pill-green">已同步案家端、CW 與主管後台</span>
+            </div>
+            <p style="margin:8px 0 0;font-size:14px;color:var(--text-muted);">
+              ST 陳○○ 已完成線下評估並發布最新吞嚥標準，檢視週期已重設為 0 天前。
+            </p>
+          </div>
+        `}
+      `;
+    }
+
+    function publishST() {
+      state.stPublished = true;
+      state.swallowVer = 'v1.9';
+      state.swallowDays = 0;
+      saveState();
+      renderAll();
+      showToast('✅ 已發布飲食與吞嚥 v1.9，三端即時同步！');
+    }
+
+    /* RN 居家護理師：軟分流待辦＋現場行為抽查 */
+    function buildRN() {
+      const rate = Math.round((state.spotPass / state.spotTotal) * 100);
+      const qHtml = state.rnQueue.length === 0
+        ? `<div class="pill pill-green" style="border-radius:12px;padding:12px;width:100%;">🎉 目前無待覆核的高疑慮觀察</div>`
+        : state.rnQueue.map((q) => `
+          <div class="card" style="padding:14px;${q.isFall ? 'border:2px solid var(--danger);background:var(--danger-soft);' : ''}">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <div>
+                ${q.isFall ? '<span class="pill pill-red">🔴 跌倒通報</span>' : '<span class="pill pill-warn">AI 預判高疑慮</span>'}
+                ${q.cats.map((c) => `<span class="pill pill-gray" style="margin-left:4px;">${CAT_MAP[c] || c}</span>`).join('')}
+              </div>
+              <span style="font-size:11px;color:var(--text-light);">${esc(q.sender)}・${esc(q.time)}</span>
+            </div>
+            <p style="margin:6px 0 10px;font-size:14px;">${esc(q.note)}</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button type="button" class="btn btn-danger" style="font-size:13px;" onclick="resolveRN('${q.id}', true)">🔴 確認升級全戶紅燈</button>
+              <button type="button" class="btn btn-success" style="font-size:13px;" onclick="resolveRN('${q.id}', false)">✅ 覆核結案（解除紅燈）</button>
+            </div>
+          </div>
+        `).join('');
+
+      return `
+        <div class="card" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="pill pill-blue">居家護理小組</span>
+            <span class="pill pill-green">14 天管路／高風險週期・${state.tubeDays} 天前檢視</span>
+          </div>
+          ${(state.rnRed || state.spotRed) ? `<button type="button" class="btn btn-outline" style="min-height:36px;font-size:12px;color:var(--success);border-color:var(--success);" onclick="clearRed()">🟢 狀況已排除・恢復綠燈</button>` : ''}
+        </div>
+
+        <section class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <h3 style="margin:0;font-size:15px;font-weight:800;">📥 家屬 6 類現象軟分流待辦（${state.rnQueue.length} 則）</h3>
+          ${qHtml}
+          <details style="margin-top:4px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+            <summary style="font-size:13px;font-weight:700;cursor:pointer;">📋 已自動歸檔之一般觀察日誌（${state.rnArchive.length} 則・免急處理）</summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+              ${state.rnArchive.map((a) => `<div style="font-size:12px;background:#fff;padding:8px 10px;border-radius:8px;border:1px solid var(--border);"><strong>${esc(a.sender)}</strong>（${esc(a.time)}）：${esc(a.note)}</div>`).join('')}
+            </div>
+          </details>
+        </section>
+
+        <section class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h3 style="margin:0;font-size:15px;font-weight:800;">👁️ 現場行為抽查（防刷數據）</h3>
+              <div style="font-size:12px;color:var(--text-light);">目前行為抽查正確率：<strong>${rate}% (${state.spotPass}/${state.spotTotal})</strong></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-success" style="font-size:13px;" onclick="doSpotCheck(true, 'RN')">👍 現場實作正確</button>
+            <button type="button" class="btn btn-danger" style="font-size:13px;" onclick="doSpotCheck(false, 'RN')">⚠️ 現場做法有落差</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function resolveRN(id, escalate) {
+      const idx = state.rnQueue.findIndex((x) => x.id === id);
+      if (idx === -1) return;
+      const item = state.rnQueue.splice(idx, 1)[0];
+      if (!state.rnQueue.some((x) => x.isFall)) state.fallAlert = false;
+
+      if (escalate) {
+        state.rnRed = true;
+        state.redReason = 'RN 覆核確認異常升級紅燈';
+        showToast('🔴 已確認升級全戶紅燈並同步案家與後台！', 'danger');
+      } else {
+        if (!state.spotRed) state.rnRed = false;
+        state.rnArchive.unshift({ id: 'res-' + Date.now(), time: nowTimeStr(), sender: 'RN 覆核結案', note: item.note });
+        showToast('✅ 已覆核結案並解除警報！', 'success');
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearRed() {
+      state.rnRed = false;
+      state.spotRed = false;
+      state.fallAlert = false;
+      saveState();
+      renderAll();
+      showToast('🟢 已解除紅燈，三端恢復綠燈！');
+    }
+
+    function doSpotCheck(ok, role) {
+      state.spotTotal += 1;
+      if (ok) {
+        state.spotPass += 1;
+        if (role === 'PT') state.ptLastCheck = `移位操作正確・剛剛（${nowTimeStr()}）`;
+        showToast('👍 已記錄現場實作正確，即時更新行為抽查正確率！');
+      } else {
+        state.spotRed = true;
+        if (role === 'PT') state.ptLastCheck = `移位操作有落差・剛剛（${nowTimeStr()}）`;
+        showToast('⚠️ 實作有落差！已觸發單點高風險紅燈覆蓋！', 'danger');
+      }
+      saveState();
+      renderAll();
+    }
+
+    /* PT 物理治療師：90 天防跌週期＋移位抽查 */
+    function buildPT() {
+      const overdue = state.ptDays > 90;
+      const rate = Math.round((state.spotPass / state.spotTotal) * 100);
+      return `
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span class="pill pill-blue">復能治療小組</span>
+            <span class="pill pill-gray">移位與防跌 90 天週期</span>
+          </div>
+          <div class="pill ${overdue ? 'pill-warn' : 'pill-green'}" style="border-radius:12px;padding:10px 12px;font-size:13px;">
+            ${overdue ? `🟡 PT 林○○・${state.ptDays} 天前檢視（已逾 90 天，建議重新確認）` : `🟢 PT 林○○・${state.ptDays} 天前檢視（90 天週期有效）`}
+          </div>
+          <button type="button" class="btn ${overdue ? 'btn-primary' : 'btn-outline'} btn-block" onclick="refreshPT()">
+            ✅ 確認標準仍適用（重設 90 天週期）
+          </button>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:14px;font-weight:800;">📊 最近現場抽查：${esc(state.ptLastCheck)}</div>
+          <div style="font-size:12px;color:var(--text-light);">與 RN 共用行為抽查正確率：<strong>${rate}% (${state.spotPass}/${state.spotTotal})</strong></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-success" style="font-size:13px;" onclick="doSpotCheck(true, 'PT')">👍 移位操作正確</button>
+            <button type="button" class="btn btn-danger" style="font-size:13px;" onclick="doSpotCheck(false, 'PT')">⚠️ 移位操作有落差</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function refreshPT() {
+      state.ptDays = 0;
+      saveState();
+      renderAll();
+      showToast('🟢 已確認防跌標準仍適用，黃燈已消除並重設 90 天週期！');
+    }
+
+    /* =====================================================================
+       視角 3 渲染：機構主管 Pilot 後台
+       ===================================================================== */
+    function renderAdmin() {
+      const rate = Math.round((state.spotPass / state.spotTotal) * 100);
+      document.getElementById('admin-kpi-grid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">線上認知一致率（案家確認）</div>
+          <div class="kpi-val" style="color:var(--primary);">${state.quizDone ? '100%' : '75%'}</div>
+          <div class="kpi-sub">與現場抽查分開計算，避免假一致</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">行為抽查正確率（RN / PT 現場）</div>
+          <div class="kpi-val" style="color:${rate < 85 ? 'var(--danger)' : 'var(--teal)'};">${rate}%</div>
+          <div class="kpi-sub">累計實作抽查 ${state.spotPass} / ${state.spotTotal} 次</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">本月真實行為累計（王伯伯家）</div>
+          <div class="kpi-val" style="font-size:20px;line-height:1.4;">語音交班 ${state.voiceCount} 次</div>
+          <div class="kpi-sub">說明書查看 ${state.viewCount} 次｜高風險確認 ${state.highRiskAck} 次</div>
+        </div>
+      `;
+
+      let light0892 = '<span class="pill pill-green">🟢 共識綠燈</span>';
+      if (state.fallAlert) light0892 = '<span class="pill pill-red pulse-red">🔴 跌倒緩衝紅燈</span>';
+      else if (state.rnRed || state.spotRed) light0892 = '<span class="pill pill-red">🔴 單點高風險紅燈</span>';
+
+      const ptTag = state.ptDays > 90
+        ? `<span class="pill pill-warn">防跌 ${state.ptDays}/90天 🟡</span>`
+        : `<span class="pill pill-green">防跌 ${state.ptDays}/90天 🟢</span>`;
+
+      document.getElementById('admin-household-tbody').innerHTML = `
+        <tr style="background:#f8fbff;">
+          <td><strong>#0892 王伯伯家</strong><br><span class="pill pill-blue" style="font-size:10px;margin-top:4px;">即時同步・4/5 張</span></td>
+          <td>${light0892}</td>
+          <td>認知：<strong>${state.quizDone ? '100%' : '75%'}</strong><br>抽查：<strong>${rate}% (${state.spotPass}/${state.spotTotal})</strong></td>
+          <td style="display:flex;flex-wrap:wrap;gap:4px;">
+            <span class="pill pill-green">管路 ${state.tubeDays}/14天 🟢</span>
+            <span class="pill pill-green">吞嚥 ${state.swallowDays}/30天 🟢</span>
+            ${ptTag}
+          </td>
+          <td>語音 ${state.voiceCount} 次｜查看 ${state.viewCount} 次<br>一般留言自動歸檔 ${state.autoArchivedCount} 則</td>
+        </tr>
+        <tr>
+          <td><strong>#0845 李奶奶家</strong><br><span style="font-size:11px;color:var(--text-light);">3/5 張</span></td>
+          <td><span class="pill pill-green">🟢 共識綠燈</span></td>
+          <td>認知：<strong>100%</strong><br>抽查：<strong>92% (11/12)</strong></td>
+          <td><span class="pill pill-green">管路 4/14天 🟢</span> <span class="pill pill-green">防跌 22/90天 🟢</span></td>
+          <td>語音 36 次｜查看 94 次</td>
+        </tr>
+        <tr>
+          <td><strong>#0911 張爺爺家</strong><br><span style="font-size:11px;color:var(--text-light);">5/5 張（上限）</span></td>
+          <td><span class="pill pill-green">🟢 共識綠燈</span></td>
+          <td>認知：<strong>95%</strong><br>抽查：<strong>86% (12/14)</strong></td>
+          <td><span class="pill pill-green">吞嚥 18/30天 🟢</span> <span class="pill pill-green">防跌 41/90天 🟢</span></td>
+          <td>語音 52 次｜查看 141 次</td>
+        </tr>
+      `;
+    }
+
+    /* 進階設定彈窗 */
+    function openStaffSettings() {
+      renderEntryDetail();
+      openModal('modal-staff-settings');
+    }
+
+    function setEntry(m) {
+      state.entryMode = m;
+      saveState();
+      renderEntryDetail();
+    }
+
+    function approveSub() {
+      state.subApproved = true;
+      saveState();
+      renderEntryDetail();
+      showToast('🔓 督導已核准 24 小時代班授權！');
+    }
+
+    function renderEntryDetail() {
+      ['qr', 'line', 'sub'].forEach((m) => {
+        const b = document.getElementById(`ent-${m}`);
+        b.style.borderColor = state.entryMode === m ? 'var(--primary)' : 'var(--border)';
+        b.style.background = state.entryMode === m ? 'var(--primary-soft)' : '#fff';
+      });
+      const box = document.getElementById('entry-detail');
+      if (state.entryMode === 'qr') {
+        box.innerHTML = '<strong>📷 冰箱防水 QR Code：</strong>主入口，掃碼直接開啟居服員極簡首頁。';
+      } else if (state.entryMode === 'line') {
+        box.innerHTML = '<strong>💬 LINE 機構選單：</strong>備援入口，QR 脫落時從「我負責的案家」直接進入。';
+      } else {
+        box.innerHTML = state.subApproved
+          ? '<strong style="color:var(--success);">🔓 督導已核准代班限時 24hr 授權（到期自動失效）。</strong>'
+          : '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span><strong>🔑 臨時支援代班：</strong>輸入案家代號後需主管核准 24hr 權限。</span><button type="button" class="btn btn-primary" style="min-height:36px;font-size:12px;" onclick="approveSub()">模擬督導核准</button></div>';
+      }
+    }
+
+    /* 通用彈窗控制 */
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function backdropClose(e, id) { if (e.target && e.target.id === id) closeModal(id); }
+
+    /* 初始化 */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyUrlParams();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
